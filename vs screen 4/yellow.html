@@ -1,0 +1,628 @@
+<!-- צמרת -->
+
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Yellow - Treetops</title>
+
+    <!-- PRELOAD HOVER IMAGES -->
+    <link rel="preload" as="image" href="trunk-button-hover.png">
+    <link rel="preload" as="image" href="roots-button-hover.png">
+    <link rel="preload" as="image" href="plus-button-hover.png">
+    <link rel="preload" as="image" href="plus-button-click.png">
+
+    <style>
+        @font-face {
+            font-family: 'FrankG-Regular.otf';
+            src: url('FrankG-Regular.otf') format('woff2'),
+                 url('FrankG-Regular.otf') format('truetype');
+        }
+        @font-face {
+            font-family: 'NarkissYair-Regular-TRIAL';
+            src: url('NarkissYair-Regular-TRIAL.otf') format('woff2'),
+                 url('NarkissYair-Regular-TRIAL.otf') format('truetype');
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'FrankG-Regular.otf', Arial, sans-serif;
+
+        }
+
+        body { background: #EAEAEA; }
+        canvas { position: absolute; inset: 0; display: block; }
+
+        #navButtons {
+            position: fixed;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 10;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+        #navButtons button {
+            width: 76.48px;
+            height: 55.46px;
+            border: 1.5px solid #3D2A25;
+            background: transparent;
+            cursor: pointer;
+            opacity: 0.8;
+            overflow: hidden;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #navButtons button img { width: 100%; height: 100%; object-fit: cover; }
+
+        .button-label {
+            font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+            font-size: 16px;
+            color: #3D2A25;
+            white-space: nowrap;
+            margin: 0;
+            padding: 0;
+            line-height: 1;
+            font-weight: normal;
+        }
+
+        #navButtons::before {
+            content: "";
+            position: absolute;
+            width: 106.48px;
+            height: 277.8px;
+            background: #61FF69;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #navButtons svg { display: none; }
+        #navButtons button.active { opacity: 1; border-width: 1.5px; }
+
+        #navButtons .nav-item:nth-child(3) button:hover img { content: url("trunk-button-hover.png"); }
+        #navButtons .nav-item:nth-child(4) button:hover img { content: url("roots-button-hover.png"); }
+
+        /* Plus button */
+        #plusButton {
+            position: fixed;
+            right: calc(103px);
+            top: 50%;
+            transform: translateY(calc(-50% - 55.46px - 15px - 27.73px));
+            width: 29.12px;
+            height: 32.79px;
+            border: none;
+            background: #61FF69;
+            cursor: pointer;
+            opacity: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #plusButton img { width: 100%; height: 100%; object-fit: cover; }
+        #plusButton:hover { opacity: 1; }
+
+        /* Popup overlay */
+        #popupOverlay {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        #popupOverlay img {
+            max-width: 80vw;
+            max-height: 80vh;
+            display: block;
+        }
+
+        /* Dim overlay */
+        #dimOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.2);
+            display: none;
+            z-index: 15;
+        }
+
+        /* =========================
+           TOP CENTER BUTTON
+        ========================= */
+        #topCenterButton {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 51px;
+            background-color: #61FF69;
+            border: none;
+            cursor: pointer;
+            font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+            font-size: 24px;
+            color: #3D2A25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 0;
+        }
+
+        #topCenterButton:hover {
+            color: #958E8C;
+        }
+
+
+        /* Top Center Button Popup */
+#topButtonPopupOverlay {
+    position: fixed;
+    top: calc(51px); /* height of the top button, so popup starts immediately below it */
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    z-index: 20;
+}
+
+#topButtonPopupOverlay img {
+    display: block;
+    max-width: 90vw;
+    max-height: calc(100vh - 51px); /* avoid overflow below button */
+}
+
+
+#soundContainer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 78.16px;
+    background-color: #61FF69;
+    display: flex;
+    flex-direction: column;   /* כדי שה‑img יהיה מעל הטקסט */
+    align-items: center;      /* מרכז אופקי */
+    justify-content: center;  /* מרכז אנכי */
+    z-index: 10;
+    gap: 4px; /* רווח קטן בין התמונה לטקסט */
+}
+
+/* SOUND BUTTON */
+#soundContainer button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+#soundContainer button img {
+    width: 26.69px;
+    height: 27.16px;
+    object-fit: contain;
+}
+
+/* SOUND LABEL */
+#soundContainer span {
+    font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+    font-size: 16px;
+    color: #3D2A25;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+
+
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+
+<body>
+
+    <div id="soundContainer">
+    <button id="soundButton">
+        <img id="soundIcon" src="sound-button.png" alt="Sound">
+    </button>
+    <span>סאונד</span>
+</div>
+
+
+    <!-- Dim overlay -->
+    <div id="dimOverlay"></div>
+
+    <!-- Top Center Button -->
+    <button id="topCenterButton">שפת העצים</button>
+
+    <!-- Plus Button -->
+    <button id="plusButton">
+        <img src="plus-button.png" alt="Plus">
+    </button>
+
+    <!-- Top Center Button Popup Overlay -->
+<div id="topButtonPopupOverlay">
+    <img src="trees-content.svg" alt="Trees Content">
+</div>
+
+
+    <!-- Popup Overlay -->
+    <div id="popupOverlay">
+        <img src="tops-content.svg" alt="Tops Content">
+    </div>
+
+    <div id="navButtons">
+        <svg viewBox="0 0 96.48 267.8" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="40" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+            <rect x="10" y="106" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+            <rect x="10" y="172" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+        </svg>
+
+        <div class="nav-item">
+            <button data-target="yellow.html"><img src="top-button.png" alt="צמרת"></button>
+            <span class="button-label">צמרת</span>
+        </div>
+
+        <div class="nav-item">
+            <button data-target="index.html"><img src="trunk-button.png" alt="גזע"></button>
+            <span class="button-label">גזע</span>
+        </div>
+
+        <div class="nav-item">
+            <button data-target="blue.html"><img src="roots-button.png" alt="שורשים"></button>
+            <span class="button-label">שורשים</span>
+        </div>
+    </div>
+
+    <script src="nav.js"></script>
+
+    <script>
+        document.querySelectorAll('#navButtons svg rect').forEach((rect, index) => {
+            rect.style.cursor = 'pointer';
+            rect.addEventListener('click', () => {
+                const targets = ['yellow.html', 'index.html', 'blue.html'];
+                window.location.href = targets[index];
+            });
+        });
+    </script>
+
+    <script>
+    /* ============================================================
+       AUDIO SETUP
+       ============================================================ */
+const soundButton = document.getElementById('soundButton');
+const soundIcon = document.getElementById('soundIcon');
+
+const treetopsSound = new Audio('tree_top.mp3');
+treetopsSound.loop = true;
+
+let isSoundOn = false;
+
+/* CLICK */
+soundButton.addEventListener('click', () => {
+    if (!isSoundOn) {
+        treetopsSound.play();
+        isSoundOn = true;
+        soundIcon.src = 'sound-button-click.png';
+    } else {
+        treetopsSound.pause();
+        treetopsSound.currentTime = 0;
+        isSoundOn = false;
+        soundIcon.src = 'sound-button.png';
+    }
+});
+
+/* HOVER IN */
+soundButton.addEventListener('mouseenter', () => {
+    if (!isSoundOn) {
+        soundIcon.src = 'sound-button-hover.png';
+    }
+});
+
+/* HOVER OUT */
+soundButton.addEventListener('mouseleave', () => {
+    if (!isSoundOn) {
+        soundIcon.src = 'sound-button.png';
+    }
+});
+
+
+
+  /*  window.addEventListener('mousemove', playSound);
+    window.addEventListener('click', playSound);
+    window.addEventListener('touchstart', playSound);  */
+
+    /* ============================================================
+       + BUTTON POPUP LOGIC
+       ============================================================ */
+    const plusButton = document.getElementById('plusButton');
+    const popupOverlay = document.getElementById('popupOverlay');
+    const dimOverlay = document.getElementById('dimOverlay');
+    let popupActive = false;
+
+    plusButton.addEventListener('mouseenter', () => {
+        if (!popupActive) plusButton.querySelector('img').src = 'plus-button-hover.png';
+    });
+    plusButton.addEventListener('mouseleave', () => {
+        if (!popupActive) plusButton.querySelector('img').src = 'plus-button.png';
+    });
+
+    plusButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popupActive = !popupActive;
+
+        if (popupActive) {
+            popupOverlay.style.display = 'flex';
+            plusButton.querySelector('img').src = 'plus-button-click.png';
+        } else {
+            popupOverlay.style.display = 'none';
+            dimOverlay.style.display = 'none';
+            plusButton.querySelector('img').src = 'plus-button.png';
+        }
+    });
+
+    popupOverlay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popupOverlay.style.display = 'none';
+        dimOverlay.style.display = 'none';
+        plusButton.querySelector('img').src = 'plus-button.png';
+        popupActive = false;
+    });
+
+    dimOverlay.addEventListener('click', () => {
+        popupOverlay.style.display = 'none';
+        dimOverlay.style.display = 'none';
+        plusButton.querySelector('img').src = 'plus-button.png';
+        popupActive = false;
+    });
+
+
+
+
+
+    const topCenterButton = document.getElementById('topCenterButton');
+const topButtonPopupOverlay = document.getElementById('topButtonPopupOverlay');
+let topPopupActive = false;
+
+topCenterButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    topPopupActive = !topPopupActive;
+
+    if (topPopupActive) {
+        topButtonPopupOverlay.style.display = 'block';
+    } else {
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Close popup if clicking outside
+window.addEventListener('click', () => {
+    if(topPopupActive){
+        topPopupActive = false;
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Stop click on popup from closing itself
+topButtonPopupOverlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+});
+
+    </script>
+
+    <script>
+    /* ============================================================
+       TREETOPS P5.JS SKETCH
+       ============================================================ */
+    const FLIGHT_SPEED = 0.08;
+    const MOUSE_THRESHOLD = 20;
+    const FLIGHT_ARC_HEIGHT = 80;
+    const EDGE_TRIGGER_ZONE = 0.80;
+
+    const LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
+    const BG_COLOR = "#EAEAEA";
+    const SEED = 99;
+    const LEAF_SIZE = 20;
+    const LEAF_ROTATION = 0.5;
+    const LEAF_DENSITY = 70000;
+    const LEAF_GAP = 200;
+
+    const WASH_AMPLITUDE = 1.2;
+    const WASH_SPEED = 0.0001;
+    const WIND_STRENGTH = 20;
+    const WIND_SPEED = 0.0002;
+    const EDGE_SENSITIVITY = 3.0;
+
+    const PALETTE = ["#1e330a","#2d4c1e","#4a6b36","#607d3b","#739058","#8fbc68"];
+
+    let allLeaves = [];
+    let treeCenters = [];
+    let paletteColors = [];
+
+    function setup() {
+        const cnv = createCanvas(windowWidth, windowHeight);
+        cnv.style('z-index','1');
+        randomSeed(SEED);
+        noiseSeed(SEED);
+        noiseDetail(4,0.5);
+        textFont('FrankG-Regular');
+        textAlign(CENTER,CENTER);
+        paletteColors = PALETTE.map(c => color(c));
+        updateCenters();
+        generateFoliage();
+    }
+
+    function draw() {
+        if(!popupActive){
+            background(BG_COLOR);
+            for(let leaf of allLeaves){
+                leaf.update();
+                leaf.draw();
+            }
+        }
+    }
+
+    function windowResized(){
+        resizeCanvas(windowWidth,windowHeight);
+        updateCenters();
+        generateFoliage();
+    }
+
+    function updateCenters(){
+        treeCenters=[
+            {id:0, x:width*0.05, y:height*0.05},
+            {id:1, x:width*0.95, y:height*0.05},
+            {id:2, x:width*0.5, y:height*-0.15},
+            {id:3, x:width*0.1, y:height*0.95},
+            {id:4, x:width*0.9, y:height*0.95}
+        ];
+    }
+
+    function generateFoliage(){
+        allLeaves=[];
+        const borderNoiseScale = 0.004;
+        const borderDistortion = 120;
+        const gapWidth = LEAF_GAP;
+        const maxRadius = width<600?900:1500;
+
+        for(let i=0;i<LEAF_DENSITY;i++){
+            const x=random(width);
+            const y=random(height);
+
+            const nx = x + map(noise(x*borderNoiseScale, y*borderNoiseScale),0,1,-borderDistortion,borderDistortion);
+            const ny = y + map(noise(x*borderNoiseScale+100, y*borderNoiseScale+100),0,1,-borderDistortion,borderDistortion);
+
+            let closestDist = Infinity;
+            let closestId=-1;
+            let secondDist=Infinity;
+
+            for(let center of treeCenters){
+                const dx = nx-center.x;
+                const dy = ny-center.y;
+                const d = dx*dx+dy*dy;
+                if(d<closestDist){
+                    secondDist=closestDist;
+                    closestDist=d;
+                    closestId=center.id;
+                } else if(d<secondDist){
+                    secondDist=d;
+                }
+            }
+
+            if(sqrt(secondDist)-sqrt(closestDist)<=gapWidth) continue;
+
+            const leafNoise=noise(x*0.015,y*0.015);
+            const distanceFactor = map(sqrt(closestDist),0,maxRadius,0.15,1.2);
+            if(leafNoise<=distanceFactor) continue;
+
+            const char=LETTERS.charAt(floor(random(LETTERS.length)));
+            const col=paletteColors[floor(random(paletteColors.length))];
+            allLeaves.push(new Leaf(x,y,char,col,LEAF_SIZE,closestId,sqrt(closestDist)));
+        }
+    }
+
+    class Leaf{
+        constructor(x,y,char,col,size,treeId,distFromCenter){
+            this.baseX=x;
+            this.baseY=y;
+            this.char=char;
+            this.col=col;
+            this.size=size;
+            this.treeId=treeId;
+            this.distFromCenter=distFromCenter;
+            this.rotation=random(-LEAF_ROTATION,LEAF_ROTATION);
+            this.noiseOffset=random(1000);
+            this.maxRadius=350;
+            this.isFlying=false;
+            this.flightProgress=0;
+            this.originX=x;
+            this.originY=y;
+            this.targetX=x;
+            this.targetY=y;
+        }
+
+        easeInOut(t){return t<0.5?4*t*t*t:1-pow(-2*t+2,3)/2;}
+
+        update(){
+            if(!this.isFlying){
+                const relativeDist=constrain(this.distFromCenter/this.maxRadius,0,1);
+                if(relativeDist>EDGE_TRIGGER_ZONE){
+                    if(dist(mouseX,mouseY,this.baseX,this.baseY)<MOUSE_THRESHOLD){
+                        this.startFlight();
+                    }
+                }
+            } else{
+                this.flightProgress+=FLIGHT_SPEED;
+                if(this.flightProgress>=1) this.finishFlight();
+            }
+        }
+
+        startFlight(){
+            this.isFlying=true;
+            this.flightProgress=0;
+            this.originX=this.baseX;
+            this.originY=this.baseY;
+
+            const otherTrees=treeCenters.filter(t=>t.id!==this.treeId);
+            const targetTree=random(otherTrees);
+            const angle=random(TWO_PI);
+            const r=random(this.maxRadius*0.2,this.maxRadius*0.7);
+            this.targetX=targetTree.x+cos(angle)*r;
+            this.targetY=targetTree.y+sin(angle)*r;
+            this.tempTargetTreeId=targetTree.id;
+            this.tempTargetDist=r;
+        }
+
+        finishFlight(){
+            this.isFlying=false;
+            this.baseX=this.targetX;
+            this.baseY=this.targetY;
+            this.treeId=this.tempTargetTreeId;
+            this.distFromCenter=this.tempTargetDist;
+            this.flightProgress=0;
+        }
+
+        draw(){
+            const t=millis();
+            let drawX, drawY;
+
+            if(this.isFlying){
+                const p=this.easeInOut(this.flightProgress);
+                drawX=lerp(this.originX,this.targetX,p);
+                drawY=lerp(this.originY,this.targetY,p)-sin(this.flightProgress*PI)*FLIGHT_ARC_HEIGHT;
+            } else{
+                const windX=map(noise(this.treeId*100+t*WIND_SPEED),0,1,-WIND_STRENGTH,WIND_STRENGTH);
+                const windY=map(noise(this.treeId*200+t*WIND_SPEED),0,1,-WIND_STRENGTH/3,WIND_STRENGTH/3);
+                drawX=this.baseX+windX;
+                drawY=this.baseY+windY;
+            }
+
+            push();
+            translate(drawX,drawY);
+            rotate(this.rotation);
+            fill(this.col);
+            noStroke();
+            textSize(this.size);
+            text(this.char,0,0);
+            pop();
+        }
+    }
+
+    </script>
+</body>
+</html>

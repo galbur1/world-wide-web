@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tree Rings</title>
+
+<!-- PRELOAD HOVER IMAGES -->
+<link rel="preload" as="image" href="top-button-hover.png">
+<link rel="preload" as="image" href="roots-button-hover.png">
+<link rel="preload" as="image" href="plus-button-hover.png">
+<link rel="preload" as="image" href="plus-button-click.png">
+
+<style>
+@font-face {
+    font-family: 'FrankG-Regular.otf';
+    src: url('FrankG-Regular.otf') format('woff2'),
+         url('FrankG-Regular.otf') format('truetype');
+}
+@font-face {
+    font-family: 'NarkissYair-Regular-TRIAL';
+    src: url('NarkissYair-Regular-TRIAL.otf') format('woff2'),
+         url('NarkissYair-Regular-TRIAL.otf') format('truetype');
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+}
+
+body {
+    background-color: white;
+    font-family: 'FrankG-Regular.otf', Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#treeRings {
+    display: block;
+}
+
+/* =========================
+   NAV BUTTONS
+========================= */
+#navButtons {
+    position: fixed;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    z-index: 10;
+    justify-content: center;
+    align-items: center;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+#navButtons button {
+    width: 76.48px;
+    height: 55.46px;
+    border: 1.5px solid #3D2A25;
+    background: transparent;
+    cursor: pointer;
+    opacity: 0.8;
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#navButtons button img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.button-label {
+    font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+    font-size: 16px;
+    color: #3D2A25;
+    white-space: nowrap;
+    line-height: 1;
+    font-weight: normal;
+}
+
+#navButtons::before {
+    content: "";
+    position: absolute;
+    width: 106.48px;
+    height: 277.8px;
+    background: #61FF69;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Plus button styling */
+#plusButton {
+    position: fixed;
+    right: calc(103px);
+    top: 59%;
+    transform: translateY(calc(-50% - 55.46px - 15px - 27.73px));
+    width: 29.12px;
+    height: 32.79px;
+    border: none;
+    background: #61FF69;
+    cursor: pointer;
+    opacity: 1;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+#plusButton img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* SVG hidden (still clickable via JS) */
+#navButtons svg {
+    display: none;
+}
+
+#navButtons button.active {
+    opacity: 1;
+    border-width: 1.5px;
+}
+
+/* Hover for nav buttons */
+#navButtons .nav-item:nth-child(2) button:hover img {
+    content: url("top-button-hover.png");
+}
+#navButtons .nav-item:nth-child(4) button:hover img {
+    content: url("roots-button-hover.png");
+}
+
+/* =========================
+   POPUP & DIM OVERLAY
+========================= */
+#popupOverlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+}
+
+#popupOverlay img {
+    max-width: 80vw;
+    max-height: 80vh;
+    display: block;
+}
+
+/* Dim overlay for background freeze */
+#dimOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.2);
+    display: none;
+    z-index: 15;
+}
+
+/* =========================
+   TOP CENTER BUTTON
+========================= */
+#topCenterButton {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 51px;
+    background-color: #61FF69;
+    border: none;
+    cursor: pointer;
+    font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+    font-size: 24px;
+    color: #3D2A25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 0;
+}
+
+#topCenterButton:hover {
+    color: #958E8C;
+}
+
+
+/* Top Center Button Popup */
+#topButtonPopupOverlay {
+    position: fixed;
+    top: calc(51px); /* height of the top button, so popup starts immediately below it */
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    z-index: 20;
+}
+
+#topButtonPopupOverlay img {
+    display: block;
+    max-width: 90vw;
+    max-height: calc(100vh - 51px); /* avoid overflow below button */
+}
+
+#soundContainer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 78.16px;
+    background-color: #61FF69;
+    display: flex;
+    flex-direction: column;   /* כדי שה‑img יהיה מעל הטקסט */
+    align-items: center;      /* מרכז אופקי */
+    justify-content: center;  /* מרכז אנכי */
+    z-index: 10;
+    gap: 4px; /* רווח קטן בין התמונה לטקסט */
+}
+
+/* SOUND BUTTON */
+#soundContainer button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+#soundContainer button img {
+    width: 26.69px;
+    height: 27.16px;
+    object-fit: contain;
+}
+
+/* SOUND LABEL */
+#soundContainer span {
+    font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+    font-size: 16px;
+    color: #3D2A25;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+/* Drag cursor for rings canvas */
+#treeRings {
+    cursor: pointer;
+}
+
+#treeRings:hover {
+    cursor: grab;
+}
+
+#treeRings.dragging {
+    cursor: grabbing !important;
+}
+
+
+</style>
+</head>
+
+<body>
+
+        <div id="soundContainer">
+    <button id="soundButton">
+        <img id="soundIcon" src="sound-button-click.png" alt="Sound">
+    </button>
+    <span>סאונד</span>
+</div>
+
+<canvas id="treeRings"></canvas>
+
+
+
+<!-- Dim overlay -->
+<div id="dimOverlay"></div>
+
+<!-- Top Center Button -->
+<button id="topCenterButton">שפת העצים</button>
+
+<!-- Plus Button -->
+<button id="plusButton">
+    <img src="plus-button.png" alt="Plus">
+</button>
+
+<!-- Top Center Button Popup Overlay -->
+<div id="topButtonPopupOverlay">
+    <img src="trees-content.svg" alt="Trees Content">
+</div>
+
+
+<!-- Popup Overlay -->
+<div id="popupOverlay">
+    <img src="trunk-content.svg" alt="Trunk Content">
+</div>
+
+<div id="navButtons">
+    <svg viewBox="0 0 96.48 267.8" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="40" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+        <rect x="10" y="106" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+        <rect x="10" y="172" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+    </svg>
+
+    <div class="nav-item">
+        <button data-target="yellow.html">
+            <img src="top-button.png" alt="צמרת">
+        </button>
+        <span class="button-label">צמרת</span>
+    </div>
+
+    <div class="nav-item">
+        <button data-target="index.html">
+            <img src="trunk-button.png" alt="גזע">
+        </button>
+        <span class="button-label">גזע</span>
+    </div>
+
+    <div class="nav-item">
+        <button data-target="blue.html">
+            <img src="roots-button.png" alt="שורשים">
+        </button>
+        <span class="button-label">שורשים</span>
+    </div>
+</div>
+
+<script src="nav.js"></script>
+<script src="index.js"></script>
+
+<script>
+    
+/* Rectangle navigation */
+document.querySelectorAll('#navButtons svg rect').forEach((rect, index) => {
+    rect.style.cursor = 'pointer';
+    rect.addEventListener('click', () => {
+        const targets = ['yellow.html', 'index.html', 'blue.html'];
+        window.location.href = targets[index];
+    });
+});
+
+/* =========================
+   PLUS BUTTON + POPUP LOGIC
+========================= */
+const plusBtn = document.getElementById('plusButton');
+const popup = document.getElementById('popupOverlay');
+const dim = document.getElementById('dimOverlay');
+
+let popupActive = false;
+
+// Hover effect
+plusBtn.addEventListener('mouseenter', () => {
+    if (!popupActive) {
+        plusBtn.querySelector('img').src = 'plus-button-hover.png';
+    }
+});
+plusBtn.addEventListener('mouseleave', () => {
+    if (!popupActive) {
+        plusBtn.querySelector('img').src = 'plus-button.png';
+    }
+});
+
+// Toggle popup on plus button click
+plusBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    popupActive = !popupActive;
+
+    if (popupActive) {
+        popup.style.display = 'flex';
+        plusBtn.querySelector('img').src = 'plus-button-click.png';
+    } else {
+        popup.style.display = 'none';
+        dim.style.display = 'none';
+        plusBtn.querySelector('img').src = 'plus-button.png';
+    }
+});
+
+// Close popup when clicking outside
+document.addEventListener('click', (e) => {
+    if (!popup.contains(e.target) && e.target !== plusBtn && popupActive) {
+        popup.style.display = 'none';
+        dim.style.display = 'none';
+        plusBtn.querySelector('img').src = 'plus-button.png';
+        popupActive = false;
+    }
+});
+
+// Close popup when clicking popup itself
+popup.addEventListener('click', (e) => {
+    e.stopPropagation();
+    popup.style.display = 'none';
+    dim.style.display = 'none';
+    plusBtn.querySelector('img').src = 'plus-button.png';
+    popupActive = false;
+});
+
+
+const topCenterButton = document.getElementById('topCenterButton');
+const topButtonPopupOverlay = document.getElementById('topButtonPopupOverlay');
+let topPopupActive = false;
+
+topCenterButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    topPopupActive = !topPopupActive;
+
+    if (topPopupActive) {
+        topButtonPopupOverlay.style.display = 'block';
+    } else {
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Close popup if clicking outside
+window.addEventListener('click', () => {
+    if(topPopupActive){
+        topPopupActive = false;
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Stop click on popup from closing itself
+topButtonPopupOverlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+});
+
+
+</script>
+
+</body>
+</html>

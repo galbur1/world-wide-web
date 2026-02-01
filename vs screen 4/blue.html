@@ -1,0 +1,619 @@
+<!-- שורשים -->
+
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Blue - Underground Roots</title>
+
+    <!-- PRELOAD HOVER IMAGES -->
+    <link rel="preload" as="image" href="top-button-hover.png">
+    <link rel="preload" as="image" href="trunk-button-hover.png">
+    <link rel="preload" as="image" href="plus-button-hover.png">
+    <link rel="preload" as="image" href="plus-button-click.png">
+
+    <style>
+        @font-face {
+            font-family: 'FrankG-Regular.otf';
+            src: url('FrankG-Regular.otf') format('woff2'),
+                 url('FrankG-Regular.otf') format('truetype');
+        }
+        @font-face {
+            font-family: 'NarkissYair-Regular-TRIAL';
+            src: url('NarkissYair-Regular-TRIAL.otf') format('woff2'),
+                 url('NarkissYair-Regular-TRIAL.otf') format('truetype');
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #037738; /* Deep Green Background */
+            font-family: 'FrankG-Regular.otf', Arial, sans-serif;
+        }
+
+        canvas { position: absolute; inset: 0; display: block; }
+
+        #navButtons {
+            position: fixed;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 10;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #navButtons button {
+            width: 76.48px;
+            height: 55.46px;
+            border: 1.5px solid #3D2A25;
+            background: transparent;
+            cursor: pointer;
+            opacity: 0.8;
+            overflow: hidden;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #navButtons button img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .button-label {
+            font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+            font-size: 16px;
+            color: #3D2A25;
+            white-space: nowrap;
+            margin: 0;
+            padding: 0;
+            line-height: 1;
+            font-weight: normal;
+        }
+
+        #navButtons::before {
+            content: "";
+            position: absolute;
+            width: 106.48px;
+            height: 277.8px;
+            background: #61FF69;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Plus button styling */
+        #plusButton {
+            position: fixed;
+            right: calc(103px );
+            top: 68.15%;
+            transform: translateY(calc(-50% - 55.46px - 15px - 27.73px));
+            width: 29.12px;
+            height: 32.79px;
+            border: none;
+            background: #61FF69;
+            cursor: pointer;
+            opacity: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #plusButton img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #navButtons button.active {
+            opacity: 1;
+            border-width: 1.5px;
+        }
+
+        #navButtons svg {
+            display: none;
+        }
+
+        /* Hover effects for nav buttons */
+        #navButtons .nav-item:nth-child(2) button:hover img {
+            content: url("top-button-hover.png");
+        }
+        #navButtons .nav-item:nth-child(3) button:hover img {
+            content: url("trunk-button-hover.png");
+        }
+
+        /* Popup styling */
+        #popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            z-index: 20;
+        }
+
+        #popup img {
+            width: 80vw;
+            max-width: 800px;
+            height: auto;
+        }
+
+        /* Optional: dim background when popup is active */
+        #dimOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.2);
+            display: none;
+            z-index: 15;
+        }
+
+        /* =========================
+           TOP CENTER BUTTON
+        ========================= */
+        #topCenterButton {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 51px;
+            background-color: #61FF69;
+            border: none;
+            cursor: pointer;
+            font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+            font-size: 24px;
+            color: #3D2A25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 0;
+        }
+
+        #topCenterButton:hover {
+            color: #958E8C;
+        }
+
+        /* Top Center Button Popup */
+#topButtonPopupOverlay {
+    position: fixed;
+    top: calc(51px); /* height of the top button, so popup starts immediately below it */
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    z-index: 20;
+}
+
+#topButtonPopupOverlay img {
+    display: block;
+    max-width: 90vw;
+    max-height: calc(100vh - 51px); /* avoid overflow below button */
+}
+
+
+#soundContainer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 78.16px;
+    background-color: #61FF69;
+    display: flex;
+    flex-direction: column;   /* כדי שה‑img יהיה מעל הטקסט */
+    align-items: center;      /* מרכז אופקי */
+    justify-content: center;  /* מרכז אנכי */
+    z-index: 10;
+    gap: 4px; /* רווח קטן בין התמונה לטקסט */
+}
+
+/* SOUND BUTTON */
+#soundContainer button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+#soundContainer button img {
+    width: 26.69px;
+    height: 27.16px;
+    object-fit: contain;
+}
+
+/* SOUND LABEL */
+#soundContainer span {
+    font-family: 'NarkissYair-Regular-TRIAL', Arial, sans-serif;
+    font-size: 16px;
+    color: #3D2A25;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+
+<body>
+
+        <div id="soundContainer">
+    <button id="soundButton">
+        <img id="soundIcon" src="sound-button.png" alt="Sound">
+    </button>
+    <span>סאונד</span>
+</div>
+
+<!-- Dim overlay -->
+<div id="dimOverlay"></div>
+
+<!-- Top Center Button -->
+<button id="topCenterButton">שפת העצים</button>
+
+<!-- Plus Button -->
+<button id="plusButton">
+    <img src="plus-button.png" alt="Plus">
+</button>
+
+<!-- Top Center Button Popup Overlay -->
+<div id="topButtonPopupOverlay">
+    <img src="trees-content.svg" alt="Trees Content">
+</div>
+
+<!-- Popup -->
+<div id="popup">
+    <img src="roots-content.svg" alt="Roots Content">
+</div>
+
+<div id="navButtons">
+    <svg viewBox="0 0 96.48 267.8" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="40" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+        <rect x="10" y="106" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+        <rect x="10" y="172" width="76.48" height="55.46" fill="none" stroke="#3D2A25"/>
+    </svg>
+
+    <div class="nav-item">
+        <button data-target="yellow.html"><img src="top-button.png" alt="צמרת"></button>
+        <span class="button-label">צמרת</span>
+    </div>
+    <div class="nav-item">
+        <button data-target="index.html"><img src="trunk-button.png" alt="גזע"></button>
+        <span class="button-label">גזע</span>
+    </div>
+    <div class="nav-item">
+        <button data-target="blue.html"><img src="roots-button.png" alt="שורשים"></button>
+        <span class="button-label">שורשים</span>
+    </div>
+</div>
+
+<script src="nav.js"></script>
+
+<script>
+/* Rectangle navigation */
+document.querySelectorAll('#navButtons svg rect').forEach((rect, index) => {
+    rect.style.cursor = 'pointer';
+    rect.addEventListener('click', () => {
+        const targets = ['yellow.html', 'index.html', 'blue.html'];
+        window.location.href = targets[index];
+    });
+});
+</script>
+
+<script>
+/* =========================
+   ROOTS POPUP AND PLUS BUTTON
+========================= */
+const plusBtn = document.getElementById('plusButton');
+const popup = document.getElementById('popup');
+const dimOverlay = document.getElementById('dimOverlay');
+
+let popupActive = false; // freeze background when popup is active
+
+function updatePlusButtonState() {
+    if (popup.style.display === 'flex') {
+        plusBtn.querySelector('img').src = 'plus-button-click.png';
+    } else {
+        plusBtn.querySelector('img').src = 'plus-button.png';
+        dimOverlay.style.display = 'none';
+    }
+}
+
+// Hover effect
+plusBtn.addEventListener('mouseenter', () => {
+    if (!popupActive) {
+        plusBtn.querySelector('img').src = 'plus-button-hover.png';
+    }
+});
+plusBtn.addEventListener('mouseleave', () => {
+    if (!popupActive) {
+        plusBtn.querySelector('img').src = 'plus-button.png';
+    }
+});
+
+let isSoundOn = false;
+
+
+// Toggle popup on plus button click
+plusBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); 
+    if (popup.style.display === 'flex') {
+        popup.style.display = 'none';
+        popupActive = false;
+        if (isSoundOn) {
+            rootSound.play();
+        }
+    } else {
+        popup.style.display = 'flex';
+        popupActive = true;
+        if (!rootSound.paused) rootSound.pause();
+    }
+    updatePlusButtonState();
+});
+
+// Close popup when clicking outside
+document.addEventListener('click', (e) => {
+    if (!popup.contains(e.target) && e.target !== plusBtn && popup.style.display === 'flex') {
+        popup.style.display = 'none';
+        popupActive = false;
+        if (!rootSound.paused) rootSound.pause();
+                if (isSoundOn) {
+            rootSound.play();
+        }
+        updatePlusButtonState();
+    }
+});
+
+// Close popup when clicking popup itself
+popup.addEventListener('click', (e) => {
+    e.stopPropagation();
+    popup.style.display = 'none';
+    popupActive = false;
+    if (!rootSound.paused) rootSound.pause();
+    updatePlusButtonState();
+});
+</script>
+
+<script>
+/* =========================
+   ROOTS INTERACTION
+========================= */
+const LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
+const BG_COLOR = "#037738";
+const ROOT_COLOR = "#EAEAEA"; 
+const SEED = 150;
+
+const TIERS = [
+    { size: 200, count: 5,  alpha: 255, speed: 4 },
+    { size: 72,  count: 10, alpha: 200, speed: 3 },
+    { size: 40,  count: 15, alpha: 170, speed: 2 },
+    { size: 8,   count: 25, alpha: 60,  speed: 1 }
+];
+
+const WANDER_STRENGTH = 220;
+const HOVER_THRESHOLD = 50;
+
+let rootsArr = [];
+let interactionStarted = false;
+
+
+    /* ============================================================
+       AUDIO SETUP
+       ============================================================ */
+const soundButton = document.getElementById('soundButton');
+const soundIcon = document.getElementById('soundIcon');
+
+const rootSound = new Audio('roots.mp3');
+rootSound.loop = true;
+
+/* CLICK */
+soundButton.addEventListener('click', () => {
+    if (!isSoundOn) {
+        rootSound.play();
+        isSoundOn = true;
+        soundIcon.src = 'sound-button-click.png';
+    } else {
+        rootSound.pause();
+        rootSound.currentTime = 0;
+        isSoundOn = false;
+        soundIcon.src = 'sound-button.png';
+    }
+});
+
+/* HOVER IN */
+soundButton.addEventListener('mouseenter', () => {
+    if (!isSoundOn) {
+        soundIcon.src = 'sound-button-hover.png';
+    }
+});
+
+/* HOVER OUT */
+soundButton.addEventListener('mouseleave', () => {
+    if (!isSoundOn) {
+        soundIcon.src = 'sound-button.png';
+    }
+});
+
+
+
+
+function setup() {
+    createCanvas(windowWidth, windowHeight);
+    randomSeed(SEED);
+    noiseSeed(SEED);
+    textFont('FrankG-Regular');
+    textAlign(CENTER, CENTER);
+    generateRoots();
+}
+
+function draw() {
+    background(BG_COLOR);
+
+    if (!interactionStarted && (mouseX !== 0 || mouseY !== 0)) {
+        interactionStarted = true;
+    }
+
+    for (let i = rootsArr.length - 1; i >= 0; i--) {
+        rootsArr[i].update();
+        rootsArr[i].display();
+    }
+}
+
+function windowResized() {
+    resizeCanvas(windowWidth, windowHeight);
+    generateRoots();
+}
+
+function generateRoots() {
+    rootsArr = [];
+    for (let t = 0; t < TIERS.length; t++) {
+        for (let i = 0; i < TIERS[t].count; i++) {
+            rootsArr.push(new Root(t, i));
+        }
+    }
+}
+
+class Root {
+    constructor(tierIndex, id) {
+        this.tierIndex = tierIndex;
+        this.id = id;
+        this.size = TIERS[tierIndex].size;
+        this.alpha = TIERS[tierIndex].alpha;
+        this.speed = TIERS[tierIndex].speed;
+        this.pathPoints = [];
+        this.scrollOffset = 0;
+        this.isActivated = false;
+
+        let startSide = floor(random(4));
+        let startPos = this.getSidePos(startSide);
+        let endSide = (startSide + floor(random(1, 4))) % 4;
+        let endPos = this.getSidePos(endSide);
+        this.initPath(startPos, endPos);
+    }
+
+    getSidePos(side) {
+        let pad = 300;
+        if (side === 0) return { x: random(width), y: -pad };
+        if (side === 1) return { x: width + pad, y: random(height) };
+        if (side === 2) return { x: random(width), y: height + pad };
+        if (side === 3) return { x: -pad, y: random(height) };
+    }
+
+    initPath(start, end) {
+        let distance = dist(start.x, start.y, end.x, end.y);
+        let totalSteps = floor(distance);
+        for (let i = 0; i <= totalSteps; i++) {
+            let t = i / totalSteps;
+            let x = lerp(start.x, end.x, t);
+            let y = lerp(start.y, end.y, t);
+            let noiseIntensity = map(this.tierIndex, 0, 3, 0.5, 1.8);
+            let nX = noise(t * noiseIntensity, this.id * 10, this.tierIndex) * WANDER_STRENGTH - WANDER_STRENGTH/2;
+            let nY = noise(t * noiseIntensity, this.id * 15, this.tierIndex + 50) * WANDER_STRENGTH - WANDER_STRENGTH/2;
+            this.pathPoints.push({ x: x + nX, y: y + nY });
+        }
+    }
+
+    update() {
+        if (popupActive) return; // freeze everything if popup is active
+
+        if (interactionStarted && !this.isActivated) {
+            let d = Infinity;
+            for (let i = 0; i < this.pathPoints.length; i += 30) {
+                let p = this.pathPoints[i];
+                let currentD = dist(mouseX, mouseY, p.x, p.y);
+                if (currentD < d) d = currentD;
+            }
+            if (d < HOVER_THRESHOLD + this.size/2) {
+                this.isActivated = true;
+            }
+        }
+
+        if (this.isActivated) {
+            this.scrollOffset += this.speed;
+        }
+    }
+
+    display() {
+        textSize(this.size);
+        let c = color(ROOT_COLOR);
+        c.setAlpha(this.alpha);
+        fill(c);
+        noStroke();
+
+        let letterSpacing = this.size * 0.72;
+        let totalPathLength = this.pathPoints.length;
+        let gapSize = this.size * 0.6;
+
+        for (let step = 0; step < totalPathLength - gapSize; step += letterSpacing) {
+            let pathIdx = floor(step + this.scrollOffset) % totalPathLength;
+            let p1 = this.pathPoints[pathIdx];
+            let nextIdx = (pathIdx + 5) % totalPathLength;
+            let p2 = this.pathPoints[nextIdx];
+
+            if (p1 && p2) {
+                let angle = atan2(p2.y - p1.y, p2.x - p1.x);
+                if (angle > HALF_PI || angle < -HALF_PI) angle += PI;
+                push();
+                translate(p1.x, p1.y);
+                rotate(angle);
+                let charIdx = floor(step / letterSpacing) % LETTERS.length;
+                text(LETTERS[charIdx], 0, 0);
+                pop();
+            }
+        }
+    }
+}
+
+
+const topCenterButton = document.getElementById('topCenterButton');
+const topButtonPopupOverlay = document.getElementById('topButtonPopupOverlay');
+let topPopupActive = false;
+
+topCenterButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    topPopupActive = !topPopupActive;
+
+    if (topPopupActive) {
+        topButtonPopupOverlay.style.display = 'block';
+    } else {
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Close popup if clicking outside
+window.addEventListener('click', () => {
+    if(topPopupActive){
+        topPopupActive = false;
+        topButtonPopupOverlay.style.display = 'none';
+    }
+});
+
+// Stop click on popup from closing itself
+topButtonPopupOverlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+});
+
+</script>
+
+</body>
+</html>
